@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useLive } from "../../context/LiveContext";
+import Pagination from "../../components/Pagination";
 import { ShieldCheck, MapPin, AlertTriangle, Plus, CheckCircle2, Loader2 } from "lucide-react";
 
 export const FieldOfficerDashboard = () => {
@@ -16,6 +17,12 @@ export const FieldOfficerDashboard = () => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const safeDisasters = disasters || [];
+  const itemsPerPage = 4;
+  const totalPages = Math.ceil(safeDisasters.length / itemsPerPage);
+  const paginatedDisasters = safeDisasters.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const handleDeclareDisaster = async (e) => {
     e.preventDefault();
@@ -158,7 +165,7 @@ export const FieldOfficerDashboard = () => {
           <div className="lg:col-span-7 editorial-card p-6 sm:p-8 space-y-5 border border-[#E2E8F0]">
             <h3 className="text-lg font-heading font-black text-[#0F172A]">Active Disasters Registry</h3>
             <div className="space-y-3">
-              {(disasters || []).map((d) => (
+              {paginatedDisasters.map((d) => (
                 <div key={d.id} className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2E8F0] space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="px-3 py-1 rounded-full text-[10px] font-button font-extrabold uppercase bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/20">
@@ -171,6 +178,12 @@ export const FieldOfficerDashboard = () => {
                 </div>
               ))}
             </div>
+
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
           </div>
 
         </div>

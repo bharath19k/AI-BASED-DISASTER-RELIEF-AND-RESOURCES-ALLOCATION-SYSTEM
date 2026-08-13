@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useLive } from "../../context/LiveContext";
+import Pagination from "../../components/Pagination";
 import { 
   ShieldCheck, 
   ShieldAlert,
@@ -8,8 +9,6 @@ import {
   Users, 
   Cpu, 
   FileText, 
-  Download, 
-  RefreshCw, 
   Server, 
   Database,
   Radio,
@@ -24,35 +23,15 @@ export const AdminDashboard = () => {
     resources = [], 
     shelters = [], 
     isLiveConnected, 
-    syncExternalDisasters, 
     auditLogs = [] 
   } = useLive();
 
   const [toastMsg, setToastMsg] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
-  const handleExportData = (type) => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ disasters, requests, resources, shelters, auditLogs }, null, 2));
-    const downloadAnchor = document.createElement("a");
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `RELIEFOPS_SYSTEM_EXPORT_${Date.now()}.${type === "json" ? "json" : "txt"}`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
-
-    setToastMsg(`RELIEFOPS ${type.toUpperCase()} Master Data Export Initiated! File saved to downloads.`);
-    setTimeout(() => setToastMsg(""), 4000);
-  };
-
-  const handleSyncFeeds = async () => {
-    try {
-      await syncExternalDisasters();
-      setToastMsg("Satellite GIS disaster feeds synchronized successfully.");
-      setTimeout(() => setToastMsg(""), 4000);
-    } catch (err) {
-      setToastMsg("Feed sync error: " + (err.message || "Server error"));
-      setTimeout(() => setToastMsg(""), 4000);
-    }
-  };
+  const itemsPerPage = 5;
+  const totalPages = Math.ceil(auditLogs.length / itemsPerPage);
+  const paginatedLogs = auditLogs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <div className="min-h-screen bg-mixture-canvas py-8 px-4 sm:px-6 lg:px-8 font-body text-[#0F172A]">
@@ -71,24 +50,6 @@ export const AdminDashboard = () => {
             <p className="text-sm sm:text-base text-slate-200 font-body leading-relaxed max-w-xl">
               System-wide incident telemetry, server health, RBAC security oversight, and automated disaster relief logistics dispatch.
             </p>
-          </div>
-
-          <div className="flex items-center gap-3 relative z-10">
-            <button
-              onClick={handleSyncFeeds}
-              className="px-5 py-3 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white font-button font-extrabold text-xs hover:bg-white/20 transition-all flex items-center gap-2 cursor-pointer"
-            >
-              <RefreshCw className="w-4 h-4 text-[#38BDF8]" />
-              <span>Sync Satellite Feeds</span>
-            </button>
-
-            <button
-              onClick={() => handleExportData("json")}
-              className="px-6 py-3 rounded-full bg-[#0D9488] text-white font-button font-extrabold text-xs hover:bg-[#0F766E] transition-all flex items-center gap-2 cursor-pointer shadow-md"
-            >
-              <Download className="w-4 h-4" />
-              <span>Export Audit Log</span>
-            </button>
           </div>
         </div>
 
@@ -131,7 +92,7 @@ export const AdminDashboard = () => {
         <div className="editorial-card p-6 sm:p-8 space-y-5 border border-[#E2E8F0]">
           <h3 className="text-lg font-heading font-black text-[#0F172A]">Real-Time Operational Audit Trail</h3>
           <div className="space-y-3">
-            {auditLogs.map((log) => (
+            {paginatedLogs.map((log) => (
               <div key={log.id} className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2E8F0] flex items-center justify-between gap-4 text-xs font-body">
                 <div>
                   <span className="font-tech text-[10px] font-bold text-[#0D9488] block uppercase">{log.action} • {log.entity}</span>
@@ -144,6 +105,12 @@ export const AdminDashboard = () => {
               </div>
             ))}
           </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
         </div>
 
       </div>

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useLive } from "../../context/LiveContext";
+import Pagination from "../../components/Pagination";
 import { Building2, Package, Plus, Heart, MapPin, Truck, ShieldCheck, CheckCircle2, Loader2 } from "lucide-react";
 
 export const NgoDashboard = () => {
@@ -14,8 +15,12 @@ export const NgoDashboard = () => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const safeResources = Array.isArray(resources) ? resources : [];
+  const itemsPerPage = 4;
+  const totalPages = Math.ceil(safeResources.length / itemsPerPage);
+  const paginatedResources = safeResources.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const handleAddDonation = async (e) => {
     e.preventDefault();
@@ -142,24 +147,32 @@ export const NgoDashboard = () => {
             {safeResources.length === 0 ? (
               <p className="text-xs text-[#64748B] font-body py-2">No active inventory supplies recorded yet.</p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {safeResources.slice(0, 4).map((r) => {
-                  const resCat = r.resourceType || r.category || "GENERAL";
-                  const resName = r.resourceName || r.name || "Relief Supply";
-                  const resLoc = r.warehouseLocation || r.locationName || "Relief Depot";
-                  const qtyVal = r.quantityAvailable ?? r.quantity ?? 0;
-                  const unitStr = r.unit || "Units";
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {paginatedResources.map((r) => {
+                    const resCat = r.resourceType || r.category || "GENERAL";
+                    const resName = r.resourceName || r.name || "Relief Supply";
+                    const resLoc = r.warehouseLocation || r.locationName || "Relief Depot";
+                    const qtyVal = r.quantityAvailable ?? r.quantity ?? 0;
+                    const unitStr = r.unit || "Units";
 
-                  return (
-                    <div key={r.id || Math.random()} className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2E8F0] space-y-2">
-                      <span className="text-[10px] font-button font-extrabold text-[#0D9488] uppercase">{resCat}</span>
-                      <h4 className="text-sm font-heading font-black text-[#0F172A]">{resName}</h4>
-                      <p className="text-xs text-[#64748B] font-body">{resLoc}</p>
-                      <span className="text-xs font-number font-black text-[#0F172A] block">{Number(qtyVal).toLocaleString()} {unitStr}</span>
-                    </div>
-                  );
-                })}
-              </div>
+                    return (
+                      <div key={r.id || Math.random()} className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2E8F0] space-y-2">
+                        <span className="text-[10px] font-button font-extrabold text-[#0D9488] uppercase">{resCat}</span>
+                        <h4 className="text-sm font-heading font-black text-[#0F172A]">{resName}</h4>
+                        <p className="text-xs text-[#64748B] font-body">{resLoc}</p>
+                        <span className="text-xs font-number font-black text-[#0F172A] block">{Number(qtyVal).toLocaleString()} {unitStr}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                />
+              </>
             )}
           </div>
 

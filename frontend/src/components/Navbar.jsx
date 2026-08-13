@@ -10,7 +10,6 @@ import {
   Package, 
   Home, 
   Cpu, 
-  FileText, 
   Bell, 
   LifeBuoy, 
   Activity, 
@@ -72,8 +71,7 @@ export const Navbar = () => {
     { label: "Resources", path: "/resources", icon: Package, requiredPermission: PERMISSIONS.RESOURCES_VIEW },
     { label: "Volunteers", path: "/volunteers", icon: Users, requiredPermission: PERMISSIONS.VOLUNTEERS_VIEW },
     { label: "Shelters", path: "/shelters", icon: Building2, requiredPermission: PERMISSIONS.SHELTERS_VIEW },
-    { label: "Risk Forecast", path: "/ai-prediction", icon: Cpu, requiredPermission: PERMISSIONS.AI_PREDICT },
-    { label: "Analytics & Reports", path: "/reports", icon: FileText, requiredPermission: PERMISSIONS.REPORTS_VIEW }
+    { label: "Risk Forecast", path: "/ai-prediction", icon: Cpu, requiredPermission: PERMISSIONS.AI_PREDICT }
   ];
 
   // Filter based on user permissions

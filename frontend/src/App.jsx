@@ -15,7 +15,6 @@ import { EmergencyRequestsPage } from "./pages/EmergencyRequestsPage";
 import { ResourceManagementPage } from "./pages/ResourceManagementPage";
 import { ReliefSheltersPage } from "./pages/ReliefSheltersPage";
 import { AIPredictionPage } from "./pages/AIPredictionPage";
-import { ReportsPage } from "./pages/ReportsPage";
 
 // Role-Based Dashboards
 import { CitizenDashboard } from "./pages/Dashboards/CitizenDashboard";
@@ -107,15 +106,6 @@ const AnimatedRoutes = () => {
           element={
             <ProtectedRoute allowedRoles={['ADMIN', 'NGO']}>
               <AIPredictionPage />
-            </ProtectedRoute>
-          } 
-        />
-
-        <Route 
-          path="/reports" 
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN', 'NGO', 'FIELD_OFFICER']}>
-              <ReportsPage />
             </ProtectedRoute>
           } 
         />

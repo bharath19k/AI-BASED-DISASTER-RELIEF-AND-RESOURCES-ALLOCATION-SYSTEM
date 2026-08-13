@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useLive } from "../context/LiveContext";
 import { useAuth } from "../context/AuthContext";
 import { PERMISSIONS } from "../config/permissions";
+import Pagination from "../components/Pagination";
 import { Building2, MapPin, Phone, Users, Plus, Search, ShieldCheck, X, CheckCircle2, Loader2 } from "lucide-react";
 
 export const ReliefSheltersPage = () => {
@@ -9,6 +10,7 @@ export const ReliefSheltersPage = () => {
   const { hasPermission } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [showAddModal, setShowAddModal] = useState(false);
 
   // Form State
@@ -32,6 +34,24 @@ export const ReliefSheltersPage = () => {
       sContact.toLowerCase().includes(searchQuery.toLowerCase())
     );
   });
+
+  const itemsPerPage = 6;
+  const totalPages = Math.ceil(filteredShelters.length / itemsPerPage);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [totalPages, currentPage]);
+
+  const paginatedShelters = filteredShelters.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   const handleAddShelter = async (e) => {
     e.preventDefault();
@@ -130,53 +150,61 @@ export const ReliefSheltersPage = () => {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredShelters.map((shl) => {
-              const nameStr = shl.shelterName || shl.name || "Relief Shelter";
-              const locationStr = shl.location || shl.address || "Emergency Location";
-              const cap = shl.capacity || 500;
-              const occ = shl.occupied ?? shl.currentOccupancy ?? 0;
-              const occupancyPct = Math.min(100, Math.round((occ / cap) * 100));
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {paginatedShelters.map((shl) => {
+                const nameStr = shl.shelterName || shl.name || "Relief Shelter";
+                const locationStr = shl.location || shl.address || "Emergency Location";
+                const cap = shl.capacity || 500;
+                const occ = shl.occupied ?? shl.currentOccupancy ?? 0;
+                const occupancyPct = Math.min(100, Math.round((occ / cap) * 100));
 
-              return (
-                <div key={shl.id} className="editorial-card p-6 flex flex-col justify-between space-y-4 hover-lift border border-[#E2E8F0]">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="px-3 py-1 rounded-full text-[10px] font-button font-extrabold uppercase bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]">
-                        GOVT APPROVED
-                      </span>
-                      <span className="text-xs font-tech text-[#64748B] font-bold">ID: #{shl.id}</span>
+                return (
+                  <div key={shl.id} className="editorial-card p-6 flex flex-col justify-between space-y-4 hover-lift border border-[#E2E8F0]">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="px-3 py-1 rounded-full text-[10px] font-button font-extrabold uppercase bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]">
+                          GOVT APPROVED
+                        </span>
+                        <span className="text-xs font-tech text-[#64748B] font-bold">ID: #{shl.id}</span>
+                      </div>
+
+                      <h3 className="text-base font-heading font-black text-[#0F172A]">{nameStr}</h3>
+                      <p className="text-xs text-[#64748B] font-body flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-[#0D9488] shrink-0" />
+                        <span className="truncate">{locationStr}</span>
+                      </p>
                     </div>
 
-                    <h3 className="text-base font-heading font-black text-[#0F172A]">{nameStr}</h3>
-                    <p className="text-xs text-[#64748B] font-body flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-[#0D9488] shrink-0" />
-                      <span className="truncate">{locationStr}</span>
-                    </p>
-                  </div>
-
-                  <div className="space-y-2 pt-2 border-t border-[#F1F5F9]">
-                    <div className="flex justify-between text-xs font-button font-extrabold text-[#0F172A]">
-                      <span>Occupancy Capacity:</span>
-                      <span className="font-number text-sm font-black text-[#0F172A]">{occ} / {cap} ({occupancyPct}%)</span>
+                    <div className="space-y-2 pt-2 border-t border-[#F1F5F9]">
+                      <div className="flex justify-between text-xs font-button font-extrabold text-[#0F172A]">
+                        <span>Occupancy Capacity:</span>
+                        <span className="font-number text-sm font-black text-[#0F172A]">{occ} / {cap} ({occupancyPct}%)</span>
+                      </div>
+                      
+                      <div className="w-full bg-[#F4F8F6] h-2.5 rounded-full overflow-hidden border border-[#E2E8F0]">
+                        <div 
+                          className={`h-full ${occupancyPct > 85 ? "bg-[#DC2626]" : "bg-[#0D9488]"}`}
+                          style={{ width: `${occupancyPct}%` }}
+                        />
+                      </div>
                     </div>
-                    
-                    <div className="w-full bg-[#F4F8F6] h-2.5 rounded-full overflow-hidden border border-[#E2E8F0]">
-                      <div 
-                        className={`h-full ${occupancyPct > 85 ? "bg-[#DC2626]" : "bg-[#0D9488]"}`}
-                        style={{ width: `${occupancyPct}%` }}
-                      />
+
+                    <div className="pt-3 border-t border-[#E2E8F0] text-xs font-body text-[#64748B] flex items-center justify-between">
+                      <span>Manager: <strong className="font-button font-bold text-[#0F172A]">{shl.contactPerson || "Officer Incharge"}</strong></span>
+                      <span className="font-tech text-[#0F172A] font-semibold">{shl.contactPhone || "+91 94477 12345"}</span>
                     </div>
                   </div>
+                );
+              })}
+            </div>
 
-                  <div className="pt-3 border-t border-[#E2E8F0] text-xs font-body text-[#64748B] flex items-center justify-between">
-                    <span>Manager: <strong className="font-button font-bold text-[#0F172A]">{shl.contactPerson || "Officer Incharge"}</strong></span>
-                    <span className="font-tech text-[#0F172A] font-semibold">{shl.contactPhone || "+91 94477 12345"}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          </>
         )}
 
       </div>

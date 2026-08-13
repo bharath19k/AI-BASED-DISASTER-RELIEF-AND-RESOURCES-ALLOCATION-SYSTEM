@@ -1,5 +1,8 @@
 package com.reliefops.allocation.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class ShelterResponse {
 
     private Long id;

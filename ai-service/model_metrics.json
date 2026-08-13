@@ -1,0 +1,51 @@
+{
+  "model": "RandomForestClassifier",
+  "n_estimators": 200,
+  "dataset_records": 1250,
+  "train_records": 1000,
+  "test_records": 250,
+  "accuracy": 0.62,
+  "precision": 0.615,
+  "recall": 0.617,
+  "f1_score": 0.616,
+  "classes": [
+    "LOW",
+    "MEDIUM",
+    "HIGH",
+    "CRITICAL"
+  ],
+  "features": [
+    "disaster_type",
+    "affected_population",
+    "rainfall_24h_mm",
+    "terrain_slope_deg",
+    "river_water_level_m"
+  ],
+  "confusion_matrix": [
+    [
+      4,
+      3,
+      0,
+      0
+    ],
+    [
+      5,
+      29,
+      17,
+      0
+    ],
+    [
+      1,
+      13,
+      58,
+      32
+    ],
+    [
+      0,
+      3,
+      21,
+      64
+    ]
+  ],
+  "trained_at": "2026-08-12T14:40:00Z"
+}

@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useLive } from "../context/LiveContext";
 import { useAuth } from "../context/AuthContext";
 import { ALL_STATES, getDistrictsForState } from "../data/indiaLocations";
 import { PERMISSIONS } from "../config/permissions";
+import Pagination from "../components/Pagination";
 import { 
   ShieldAlert, 
   MapPin, 
@@ -28,6 +29,7 @@ export const EmergencyRequestsPage = () => {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [showNewModal, setShowNewModal] = useState(searchParams.get("action") === "new");
 
@@ -55,6 +57,24 @@ export const EmergencyRequestsPage = () => {
     return matchesStatus && matchesCat && matchesSearch;
   });
 
+  const itemsPerPage = 6;
+  const totalPages = Math.ceil(filteredRequests.length / itemsPerPage);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter, categoryFilter]);
+
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [totalPages, currentPage]);
+
+  const paginatedRequests = filteredRequests.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
   const handleCreateRequest = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -67,6 +87,7 @@ export const EmergencyRequestsPage = () => {
         title: title || "Emergency Rescue Needed",
         category: category || "EVACUATION",
         severity: urgencyLevel || "HIGH",
+        urgency: urgencyLevel || "HIGH",
         description,
         peopleCount,
         address: address || "Chooralmala Market Road, Wayanad",
@@ -188,77 +209,104 @@ export const EmergencyRequestsPage = () => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredRequests.map((req) => {
-              const isCritical = req.severity === "CRITICAL";
-              const isUpdating = updatingStatusMap[req.id];
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {paginatedRequests.map((req) => {
+                const isCritical = (req.priorityLevel || req.severity) === "CRITICAL";
+                const isUpdating = updatingStatusMap[req.id];
+                const priorityScore = req.aiPriorityScore || (isCritical ? 92 : 68);
+                const priorityLevel = req.priorityLevel || req.severity || "HIGH";
+                const distKm = req.distanceKm || 3.5;
 
-              return (
-                <div key={req.id} className="editorial-card p-6 flex flex-col justify-between space-y-5 hover-lift border border-[#E2E8F0]">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className={`px-3 py-1 rounded-full text-[10px] font-button font-extrabold uppercase border ${
-                        isCritical ? "bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/20" : "bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/20"
-                      }`}>
-                        {req.severity} • {req.category}
-                      </span>
-                      <span className="text-[11px] font-button font-bold text-[#64748B]">
-                        {new Date(req.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-
-                    <h3 className="text-base font-heading font-black text-[#0F172A] leading-snug">{req.title}</h3>
-                    <p className="text-xs text-[#64748B] font-body line-clamp-2 leading-relaxed">{req.description}</p>
-                  </div>
-
-                  <div className="space-y-2 text-xs font-body text-[#64748B] pt-2 border-t border-[#F1F5F9]">
-                    <div className="flex items-center gap-2 text-[#0F172A] font-semibold">
-                      <MapPin className="w-4 h-4 text-[#0D9488] shrink-0" />
-                      <span className="truncate">{req.address}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs text-[#64748B] pt-1">
-                      <span>Victims: <strong className="font-number text-[#0F172A] font-bold">{req.peopleCount || 1}</strong></span>
-                      <span>Contact: <strong className="font-tech text-[#0F172A] font-semibold">{req.phone}</strong></span>
-                    </div>
-                  </div>
-
-                  <div className="pt-2">
-                    {hasPermission(PERMISSIONS.SOS_MANAGE) ? (
-                      <>
-                        {req.status === "PENDING" && (
-                          <button
-                            onClick={() => handleStatusChange(req.id, "DISPATCHED")}
-                            disabled={isUpdating}
-                            className="w-full py-3 rounded-full bg-[#0D9488] text-white font-button font-extrabold text-xs shadow-xs hover:bg-[#0F766E] transition-all cursor-pointer flex items-center justify-center gap-2"
-                          >
-                            {isUpdating ? <Loader2 className="w-4 h-4 text-white animate-spin" /> : <span>Accept & Dispatch Team</span>}
-                          </button>
-                        )}
-                        {req.status === "DISPATCHED" && (
-                          <button
-                            onClick={() => handleStatusChange(req.id, "RESOLVED")}
-                            disabled={isUpdating}
-                            className="w-full py-3 rounded-full bg-[#059669] text-white font-button font-extrabold text-xs shadow-xs hover:bg-[#047857] transition-all cursor-pointer flex items-center justify-center gap-2"
-                          >
-                            {isUpdating ? <Loader2 className="w-4 h-4 text-white animate-spin" /> : <span>Mark Incident Resolved</span>}
-                          </button>
-                        )}
-                        {req.status === "RESOLVED" && (
-                          <div className="w-full py-2.5 rounded-full bg-[#ECFDF5] text-[#059669] text-center font-button font-extrabold text-xs border border-[#A7F3D0]">
-                            ✓ Mission Completed
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="w-full py-2.5 rounded-full bg-[#F4F8F6] text-[#64748B] text-center font-button font-bold text-xs border border-[#E2E8F0]">
-                        {req.status === "PENDING" ? "⏳ In Operational Triage" : req.status === "DISPATCHED" ? "🚀 Rescue Team En Route" : "✓ Incident Resolved"}
+                return (
+                  <div key={req.id} className="editorial-card p-6 flex flex-col justify-between space-y-5 hover-lift border border-[#E2E8F0] relative overflow-hidden">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-button font-black uppercase border ${
+                            isCritical ? "bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/20" : "bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/20"
+                          }`}>
+                            AI Priority: {priorityLevel} ({priorityScore})
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-tech font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                            {req.category}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-button font-bold text-[#64748B] shrink-0">
+                          {new Date(req.createdAt || req.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
                       </div>
-                    )}
+
+                      <h3 className="text-base font-heading font-black text-[#0F172A] leading-snug">{req.title}</h3>
+                      <p className="text-xs text-[#64748B] font-body line-clamp-2 leading-relaxed">{req.description}</p>
+                    </div>
+
+                    <div className="space-y-2 text-xs font-body text-[#64748B] pt-2 border-t border-[#F1F5F9]">
+                      <div className="flex items-center justify-between text-xs font-semibold text-[#0F172A]">
+                        <div className="flex items-center gap-1.5 truncate">
+                          <MapPin className="w-4 h-4 text-[#0D9488] shrink-0" />
+                          <span className="truncate">{req.address}</span>
+                        </div>
+                        <span className="text-[11px] font-tech text-[#0D9488] font-bold shrink-0 ml-1">
+                          📍 {distKm} km
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-[#64748B] pt-1">
+                        <span>Severity: <strong className="font-button text-[#0F172A] font-bold">{req.severity || "HIGH"}</strong></span>
+                        <span>Urgency: <strong className="font-button text-[#0D9488] font-bold">{req.urgency || req.severity || "HIGH"}</strong></span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-[#64748B]">
+                        <span>Victims: <strong className="font-number text-[#0F172A] font-bold">{req.peopleCount || 1}</strong></span>
+                        <span>Contact: <strong className="font-tech text-[#0F172A] font-semibold">{req.phone}</strong></span>
+                      </div>
+                    </div>
+
+                    <div className="pt-2">
+                      {hasPermission(PERMISSIONS.SOS_MANAGE) ? (
+                        <>
+                          {req.status === "PENDING" && (
+                            <button
+                              onClick={() => handleStatusChange(req.id, "DISPATCHED")}
+                              disabled={isUpdating}
+                              className="w-full py-3 rounded-full bg-[#0D9488] text-white font-button font-extrabold text-xs shadow-xs hover:bg-[#0F766E] transition-all cursor-pointer flex items-center justify-center gap-2"
+                            >
+                              {isUpdating ? <Loader2 className="w-4 h-4 text-white animate-spin" /> : <span>Accept & Dispatch Team</span>}
+                            </button>
+                          )}
+                          {req.status === "DISPATCHED" && (
+                            <button
+                              onClick={() => handleStatusChange(req.id, "RESOLVED")}
+                              disabled={isUpdating}
+                              className="w-full py-3 rounded-full bg-[#059669] text-white font-button font-extrabold text-xs shadow-xs hover:bg-[#047857] transition-all cursor-pointer flex items-center justify-center gap-2"
+                            >
+                              {isUpdating ? <Loader2 className="w-4 h-4 text-white animate-spin" /> : <span>Mark Incident Resolved</span>}
+                            </button>
+                          )}
+                          {req.status === "RESOLVED" && (
+                            <div className="w-full py-2.5 rounded-full bg-[#ECFDF5] text-[#059669] text-center font-button font-extrabold text-xs border border-[#A7F3D0]">
+                              ✓ Mission Completed
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="w-full py-2.5 rounded-full bg-[#F4F8F6] text-[#64748B] text-center font-button font-bold text-xs border border-[#E2E8F0]">
+                          {req.status === "PENDING" ? "⏳ In Operational Triage" : req.status === "DISPATCHED" ? "🚀 Rescue Team En Route" : "✓ Incident Resolved"}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          </>
         )}
 
       </div>

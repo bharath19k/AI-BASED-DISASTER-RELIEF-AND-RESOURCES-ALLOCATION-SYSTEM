@@ -62,6 +62,18 @@ public class ResourceController {
         return resourceService.dispatchResource(id, quantity);
     }
 
+    @PatchMapping("/{id}/restock")
+    public ResourceResponse restockResource(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, Integer> requestBody) {
+
+        Integer quantity = 100;
+        if (requestBody != null && requestBody.containsKey("quantity")) {
+            quantity = requestBody.get("quantity");
+        }
+        return resourceService.restockResource(id, quantity);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteResource(@PathVariable Long id) {

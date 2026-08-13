@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useLive } from "../../context/LiveContext";
+import Pagination from "../../components/Pagination";
 import { 
   Users, 
   MapPin, 
@@ -20,9 +21,18 @@ export const VolunteerDashboard = () => {
   const [availability, setAvailability] = useState("AVAILABLE");
   const [missionStatusMap, setMissionStatusMap] = useState({}); // { [reqId]: 'accepting' | 'completing' | 'accepted' | 'completed' }
   const [toastMessage, setToastMessage] = useState("");
+  const [pageMissions, setPageMissions] = useState(1);
+  const [pagePending, setPagePending] = useState(1);
 
   const pendingRequests = (requests || []).filter((r) => r.status === "PENDING");
   const myMissions = (requests || []).filter((r) => r.assignedVolunteerId === user?.id || r.assignedVolunteerName === user?.name || r.status === "DISPATCHED");
+
+  const itemsPerPage = 4;
+  const totalMissionsPages = Math.ceil(myMissions.length / itemsPerPage);
+  const totalPendingPages = Math.ceil(pendingRequests.length / itemsPerPage);
+
+  const paginatedMissions = myMissions.slice((pageMissions - 1) * itemsPerPage, pageMissions * itemsPerPage);
+  const paginatedPending = pendingRequests.slice((pagePending - 1) * itemsPerPage, pagePending * itemsPerPage);
 
   const handleAcceptMission = async (requestId) => {
     if (missionStatusMap[requestId] === 'accepting') return;
@@ -103,51 +113,58 @@ export const VolunteerDashboard = () => {
             {myMissions.length === 0 ? (
               <p className="text-xs text-[#64748B] font-body py-2">No active mission assigned to your handle. Accept a pending dispatch below.</p>
             ) : (
-              <div className="space-y-3">
-                {myMissions.map((m) => {
-                  const mState = missionStatusMap[m.id];
-                  return (
-                    <div key={m.id} className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2E8F0] space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="px-3 py-1 rounded-full text-[10px] font-button font-extrabold uppercase bg-[#E6F4F1] text-[#0D9488] border border-[#B2E2D8]">
-                          {m.category}
-                        </span>
-                        <span className="text-xs font-button font-extrabold text-[#059669]">{m.status}</span>
+              <>
+                <div className="space-y-3">
+                  {paginatedMissions.map((m) => {
+                    const mState = missionStatusMap[m.id];
+                    return (
+                      <div key={m.id} className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2E8F0] space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="px-3 py-1 rounded-full text-[10px] font-button font-extrabold uppercase bg-[#E6F4F1] text-[#0D9488] border border-[#B2E2D8]">
+                            {m.category}
+                          </span>
+                          <span className="text-xs font-button font-extrabold text-[#059669]">{m.status}</span>
+                        </div>
+                        <h4 className="text-sm font-heading font-black text-[#0F172A]">{m.title}</h4>
+                        <p className="text-xs text-[#64748B] font-body">{m.address}</p>
+                        
+                        {m.status !== "RESOLVED" && (
+                          <button
+                            onClick={() => handleCompleteMission(m.id)}
+                            disabled={mState === 'completing' || mState === 'completed'}
+                            className={`w-full py-3 rounded-full font-button font-extrabold text-xs transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2 ${
+                              mState === 'completed' || m.status === 'RESOLVED'
+                                ? "bg-[#059669] text-white"
+                                : mState === 'completing'
+                                ? "bg-[#059669]/70 text-white cursor-wait"
+                                : "bg-[#059669] hover:bg-[#047857] text-white"
+                            }`}
+                          >
+                            {mState === 'completing' ? (
+                              <>
+                                <Loader2 className="w-4 h-4 text-white animate-spin" />
+                                <span>Resolving Mission...</span>
+                              </>
+                            ) : mState === 'completed' || m.status === 'RESOLVED' ? (
+                              <>
+                                <CheckCircle2 className="w-4 h-4 text-white" />
+                                <span>✓ Mission Resolved</span>
+                              </>
+                            ) : (
+                              <span>✓ Mark Rescue Mission Complete</span>
+                            )}
+                          </button>
+                        )}
                       </div>
-                      <h4 className="text-sm font-heading font-black text-[#0F172A]">{m.title}</h4>
-                      <p className="text-xs text-[#64748B] font-body">{m.address}</p>
-                      
-                      {m.status !== "RESOLVED" && (
-                        <button
-                          onClick={() => handleCompleteMission(m.id)}
-                          disabled={mState === 'completing' || mState === 'completed'}
-                          className={`w-full py-3 rounded-full font-button font-extrabold text-xs transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2 ${
-                            mState === 'completed' || m.status === 'RESOLVED'
-                              ? "bg-[#059669] text-white"
-                              : mState === 'completing'
-                              ? "bg-[#059669]/70 text-white cursor-wait"
-                              : "bg-[#059669] hover:bg-[#047857] text-white"
-                          }`}
-                        >
-                          {mState === 'completing' ? (
-                            <>
-                              <Loader2 className="w-4 h-4 text-white animate-spin" />
-                              <span>Resolving Mission...</span>
-                            </>
-                          ) : mState === 'completed' || m.status === 'RESOLVED' ? (
-                            <>
-                              <CheckCircle2 className="w-4 h-4 text-white" />
-                              <span>✓ Mission Resolved</span>
-                            </>
-                          ) : (
-                            <span>✓ Mark Rescue Mission Complete</span>
-                          )}
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+                <Pagination
+                  currentPage={pageMissions}
+                  totalPages={totalMissionsPages}
+                  onPageChange={setPageMissions}
+                />
+              </>
             )}
           </div>
 
@@ -155,51 +172,58 @@ export const VolunteerDashboard = () => {
           <div className="lg:col-span-6 editorial-card p-6 sm:p-8 space-y-5 border border-[#E2E8F0]">
             <h3 className="text-lg font-heading font-black text-[#0F172A]">Pending Dispatch Feed</h3>
             
-            <div className="space-y-3">
-              {pendingRequests.length === 0 ? (
-                <p className="text-xs text-[#64748B] font-body py-2">No pending dispatch requests requiring assignment.</p>
-              ) : (
-                pendingRequests.slice(0, 4).map((r) => {
-                  const rState = missionStatusMap[r.id];
-                  return (
-                    <div key={r.id} className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2E8F0] space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-button font-extrabold text-[#DC2626] uppercase">{r.severity} • {r.category}</span>
-                        <span className="text-[10px] font-tech text-[#64748B] font-bold">ID: {r.id}</span>
+            {pendingRequests.length === 0 ? (
+              <p className="text-xs text-[#64748B] font-body py-2">No pending dispatch requests requiring assignment.</p>
+            ) : (
+              <>
+                <div className="space-y-3">
+                  {paginatedPending.map((r) => {
+                    const rState = missionStatusMap[r.id];
+                    return (
+                      <div key={r.id} className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2E8F0] space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-button font-extrabold text-[#DC2626] uppercase">{r.severity} • {r.category}</span>
+                          <span className="text-[10px] font-tech text-[#64748B] font-bold">ID: {r.id}</span>
+                        </div>
+                        <h4 className="text-sm font-heading font-black text-[#0F172A]">{r.title}</h4>
+                        <p className="text-xs text-[#64748B] font-body line-clamp-1">{r.address}</p>
+                        
+                        <button
+                          onClick={() => handleAcceptMission(r.id)}
+                          disabled={rState === 'accepting' || rState === 'accepted'}
+                          className={`w-full py-3 rounded-full font-button font-extrabold text-xs transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2 ${
+                            rState === 'accepted'
+                              ? "bg-[#059669] text-white"
+                              : rState === 'accepting'
+                              ? "bg-[#0F172A]/70 text-white cursor-wait"
+                              : "bg-[#0F172A] hover:bg-[#1E293B] text-white"
+                          }`}
+                        >
+                          {rState === 'accepting' ? (
+                            <>
+                              <Loader2 className="w-4 h-4 text-white animate-spin" />
+                              <span>Accepting Mission...</span>
+                            </>
+                          ) : rState === 'accepted' ? (
+                            <>
+                              <CheckCircle2 className="w-4 h-4 text-white" />
+                              <span>✓ Mission Accepted</span>
+                            </>
+                          ) : (
+                            <span>Accept Field Mission</span>
+                          )}
+                        </button>
                       </div>
-                      <h4 className="text-sm font-heading font-black text-[#0F172A]">{r.title}</h4>
-                      <p className="text-xs text-[#64748B] font-body line-clamp-1">{r.address}</p>
-                      
-                      <button
-                        onClick={() => handleAcceptMission(r.id)}
-                        disabled={rState === 'accepting' || rState === 'accepted'}
-                        className={`w-full py-3 rounded-full font-button font-extrabold text-xs transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2 ${
-                          rState === 'accepted'
-                            ? "bg-[#059669] text-white"
-                            : rState === 'accepting'
-                            ? "bg-[#0F172A]/70 text-white cursor-wait"
-                            : "bg-[#0F172A] hover:bg-[#1E293B] text-white"
-                        }`}
-                      >
-                        {rState === 'accepting' ? (
-                          <>
-                            <Loader2 className="w-4 h-4 text-white animate-spin" />
-                            <span>Accepting Mission...</span>
-                          </>
-                        ) : rState === 'accepted' ? (
-                          <>
-                            <CheckCircle2 className="w-4 h-4 text-white" />
-                            <span>✓ Mission Accepted</span>
-                          </>
-                        ) : (
-                          <span>Accept Field Mission</span>
-                        )}
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+                    );
+                  })}
+                </div>
+                <Pagination
+                  currentPage={pagePending}
+                  totalPages={totalPendingPages}
+                  onPageChange={setPagePending}
+                />
+              </>
+            )}
           </div>
 
         </div>

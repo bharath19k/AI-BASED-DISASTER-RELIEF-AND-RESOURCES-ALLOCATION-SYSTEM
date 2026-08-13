@@ -16,7 +16,11 @@ apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("reliefops_token") || localStorage.getItem("token");
     if (token) {
+      config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
+      if (typeof config.headers.set === "function") {
+        config.headers.set("Authorization", `Bearer ${token}`);
+      }
     }
     return config;
   },
@@ -32,7 +36,6 @@ export const apiDisasters = {
       const res = await apiClient.get("/api/disasters");
       return Array.isArray(res.data) ? res.data : [];
     } catch (err) {
-      console.warn("Unable to fetch disasters from backend:", err.message);
       return [];
     }
   },
@@ -80,7 +83,6 @@ export const apiRequests = {
       const res = await apiClient.get("/api/requests");
       return Array.isArray(res.data) ? res.data : [];
     } catch (err) {
-      console.warn("Unable to fetch requests from backend:", err.message);
       return [];
     }
   },
@@ -115,7 +117,6 @@ export const apiResources = {
       const res = await apiClient.get("/api/resources");
       return Array.isArray(res.data) ? res.data : [];
     } catch (err) {
-      console.warn("Unable to fetch resources from backend:", err.message);
       return [];
     }
   },
@@ -139,6 +140,37 @@ export const apiResources = {
     const res = await apiClient.patch(`/api/resources/${id}/dispatch`, { quantity });
     const data = res.data?.resource ? res.data.resource : res.data;
     return data;
+  },
+
+  restock: async (id, quantity = 100) => {
+    // 1. Try dedicated PATCH /api/resources/{id}/restock endpoint first
+    try {
+      const res = await apiClient.patch(`/api/resources/${id}/restock`, { quantity });
+      if (res && res.data) {
+        return res.data?.resource ? res.data.resource : res.data;
+      }
+    } catch (_) {}
+
+    // 2. Fallback: Fetch current resource, calculate new quantity, and update via PUT /api/resources/{id}
+    const getRes = await apiClient.get(`/api/resources/${id}`);
+    const currentRes = getRes.data?.resource ? getRes.data.resource : getRes.data;
+    const currentQty = Number(currentRes.quantityAvailable ?? currentRes.quantity ?? 0);
+    const newQty = Math.max(0, currentQty + Number(quantity));
+
+    let rawType = String(currentRes.resourceType || currentRes.category || "OTHER").toUpperCase().trim();
+    const validEnums = ["FOOD", "WATER", "MEDICINE", "SHELTER", "CLOTHES", "RESCUE_EQUIPMENT", "OTHER"];
+    let validResourceType = validEnums.find((e) => rawType.includes(e)) || "OTHER";
+
+    const updatePayload = {
+      resourceName: currentRes.resourceName || currentRes.name || "Emergency Supply",
+      resourceType: validResourceType,
+      quantityAvailable: newQty,
+      unit: currentRes.unit || "Units",
+      warehouseLocation: currentRes.warehouseLocation || currentRes.locationName || "Central Warehouse"
+    };
+
+    const putRes = await apiClient.put(`/api/resources/${id}`, updatePayload);
+    return putRes.data?.resource ? putRes.data.resource : putRes.data;
   }
 };
 
@@ -151,7 +183,6 @@ export const apiShelters = {
       const res = await apiClient.get("/api/shelters");
       return Array.isArray(res.data) ? res.data : [];
     } catch (err) {
-      console.warn("Unable to fetch shelters from backend:", err.message);
       return [];
     }
   },
@@ -181,7 +212,6 @@ export const apiVolunteers = {
       const res = await apiClient.get("/api/volunteers");
       return Array.isArray(res.data) ? res.data : [];
     } catch (err) {
-      console.warn("Unable to fetch volunteers from backend:", err.message);
       return [];
     }
   },
@@ -211,7 +241,6 @@ export const apiAllocations = {
       const res = await apiClient.get("/api/allocations");
       return Array.isArray(res.data) ? res.data : [];
     } catch (err) {
-      console.warn("Unable to fetch allocations from backend:", err.message);
       return [];
     }
   }
@@ -235,30 +264,94 @@ export const apiAI = {
   },
 
   predictSeverity: async (payload) => {
+    // 1. Try direct connection to FastAPI AI service (port 8000)
     try {
-      const res = await apiClient.post("/api/ai/predict", payload);
-      return res.data;
-    } catch (err) {
-      return {
-        severityScore: 88,
-        severityCategory: "CRITICAL",
-        recommendedAction: "Dispatch 2 NDRF teams, 50 tents, and 500 medical kits immediately.",
-        explanation: "Machine learning hazard model evaluated precipitation level, slope steepness, and population density.",
-        resourceAllocation: {
-          tents: 50,
-          medicalKits: 500,
-          ambulances: 4
-        }
-      };
+      const res = await axios.post("http://localhost:8000/predict-severity", payload, { timeout: 4000 });
+      if (res.data) return res.data;
+    } catch (fastapiErr) {
+      console.warn("Direct FastAPI call failed, trying Express proxy...", fastapiErr.message);
     }
+
+    // 2. Try Express backend proxy on port 3000
+    try {
+      const res = await axios.post("http://localhost:3000/api/ai/predict", payload, { timeout: 4000 });
+      if (res.data) return res.data;
+    } catch (expressErr) {
+      console.warn("Express backend proxy call failed, trying relative endpoint...", expressErr.message);
+    }
+
+    // 3. Try relative endpoint on current origin
+    try {
+      const res = await axios.post("/api/ai/predict", payload, { timeout: 4000 });
+      if (res.data) return res.data;
+    } catch (relativeErr) {
+      console.error("All AI Prediction endpoints failed:", relativeErr.message);
+    }
+
+    // 4. Throw Error if all endpoints fail (DO NOT return hardcoded mock 88/CRITICAL object)
+    throw new Error("AI Prediction Engine service unavailable. Please ensure FastAPI (port 8000) or Express (port 3000) is active.");
   },
 
-  chatbot: async (prompt, history = []) => {
+  prioritizeRequest: async (payload) => {
     try {
-      const res = await apiClient.post("/api/ai/chat", { message: prompt, history });
+      const res = await axios.post("http://localhost:8000/prioritize-request", payload, { timeout: 4000 });
+      if (res.data) return res.data;
+    } catch (fastapiErr) {
+      console.warn("Direct FastAPI prioritize call failed, trying Express proxy...", fastapiErr.message);
+    }
+
+    try {
+      const res = await axios.post("http://localhost:3000/api/ai/prioritize", payload, { timeout: 4000 });
+      if (res.data) return res.data;
+    } catch (expressErr) {
+      console.warn("Express backend proxy prioritize call failed, trying relative endpoint...", expressErr.message);
+    }
+
+    try {
+      const res = await axios.post("/api/ai/prioritize", payload, { timeout: 4000 });
+      if (res.data) return res.data;
+    } catch (relativeErr) {
+      console.error("All AI Prioritization endpoints failed:", relativeErr.message);
+    }
+
+    // Local Fallback calculation
+    const sevScore = payload.severityScore || payload.severity_score || 75;
+    const urgMap = { CRITICAL: 100, HIGH: 75, MEDIUM: 50, LOW: 25 };
+    const urgScore = urgMap[(payload.urgency || "HIGH").toUpperCase()] || 75;
+    const distKm = Number(payload.distanceKm || payload.distance_km || 5.0);
+    const distFactorScore = Math.max(0.0, Math.min(100.0, 100.0 - (distKm * 2.5)));
+    const weightedPriority = Math.round((sevScore * 0.50) + (urgScore * 0.30) + (distFactorScore * 0.20));
+
+    let priorityLevel = "LOW";
+    if (weightedPriority >= 76) priorityLevel = "CRITICAL";
+    else if (weightedPriority >= 51) priorityLevel = "HIGH";
+    else if (weightedPriority >= 26) priorityLevel = "MEDIUM";
+
+    return {
+      priority_score: weightedPriority,
+      priority_level: priorityLevel,
+      aiPriorityScore: weightedPriority,
+      priorityLevel: priorityLevel,
+      distance_factor_score: distFactorScore,
+      explainable_reason: `AI Prioritization Engine evaluated Severity (${sevScore}/100), Urgency (${payload.urgency}), and Distance (${distKm.toFixed(1)}km). Score: ${weightedPriority}/100 (${priorityLevel}).`
+    };
+  },
+
+  chatbot: async (prompt, history = [], role = "CITIZEN", userId = null) => {
+    try {
+      const formattedHistory = history.map(h => ({
+        role: h.sender === 'user' || h.role === 'user' ? 'user' : 'assistant',
+        content: h.text || h.content || ''
+      }));
+      const res = await apiClient.post("/api/ai/chat", { 
+        message: prompt, 
+        conversationHistory: formattedHistory,
+        role: role,
+        userId: userId
+      });
       return res.data;
     } catch (err) {
-      return { response: "ReliefOps Assistant: Emergency grid telemetric channels are operational. Select an incident or SOS call to dispatch triage personnel." };
+      return { response: "ReliefOps Assistant: Unable to connect to emergency server. If you need urgent rescue, dial 112 or NDRF 1078 immediately or post an SOS at /requests." };
     }
   },
 

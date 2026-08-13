@@ -1,7 +1,8 @@
 package com.reliefops.allocation.dto;
 
-import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class VolunteerResponse {
 
     private Long id;
@@ -12,7 +13,7 @@ public class VolunteerResponse {
     private String location;
     private String status;
     private Long assignedDisasterId;
-    private LocalDateTime registeredAt;
+    private Object registeredAt;
 
     public VolunteerResponse() {
     }
@@ -81,11 +82,11 @@ public class VolunteerResponse {
         this.assignedDisasterId = assignedDisasterId;
     }
 
-    public LocalDateTime getRegisteredAt() {
+    public Object getRegisteredAt() {
         return registeredAt;
     }
 
-    public void setRegisteredAt(LocalDateTime registeredAt) {
+    public void setRegisteredAt(Object registeredAt) {
         this.registeredAt = registeredAt;
     }
 }

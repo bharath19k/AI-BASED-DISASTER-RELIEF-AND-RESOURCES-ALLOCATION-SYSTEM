@@ -65,7 +65,12 @@ export const LiveProvider = ({ children }) => {
     }
   });
 
+  const isFetchingRef = React.useRef(false);
+
   const refreshAll = useCallback(async () => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+
     try {
       const [disData, reqData, resData, shlData, volData, alcData, statsData] = await Promise.all([
         apiDisasters.getAll().catch(() => []),
@@ -87,24 +92,18 @@ export const LiveProvider = ({ children }) => {
       setDisasters(fetchedDisasters);
       setRequests(fetchedRequests);
 
-      // Merge fetched resources with local dispatch quantity updates so stale GET responses never overwrite dispatched state
+      // Update resources from backend database response as source of truth
       setResources((prev) => {
         if (fetchedResources.length === 0) return prev;
 
         return fetchedResources.map((fRes) => {
-          const existing = prev.find((p) => String(p.id) === String(fRes.id));
-          if (existing) {
-            const fQty = fRes.quantityAvailable ?? fRes.quantity ?? 0;
-            const eQty = existing.quantityAvailable ?? existing.quantity ?? 0;
-            const finalQty = Math.min(fQty, eQty);
-            return {
-              ...fRes,
-              ...existing,
-              quantityAvailable: finalQty,
-              quantity: finalQty
-            };
-          }
-          return fRes;
+          const fQty = fRes.quantityAvailable ?? fRes.quantity ?? 0;
+          return {
+            ...fRes,
+            quantityAvailable: fQty,
+            quantity: fQty,
+            status: fQty > 20 ? "AVAILABLE" : fQty > 0 ? "LOW_STOCK" : "OUT_OF_STOCK"
+          };
         });
       });
 
@@ -129,6 +128,7 @@ export const LiveProvider = ({ children }) => {
     } catch (err) {
       console.error("Error refreshing live telemetry:", err);
     } finally {
+      isFetchingRef.current = false;
       setIsLoading(false);
     }
   }, []);
@@ -147,9 +147,10 @@ export const LiveProvider = ({ children }) => {
       }
     } catch (_) {}
 
+    // Single controlled 30-second polling cycle
     const interval = setInterval(() => {
       refreshAll();
-    }, 15000);
+    }, 30000);
 
     return () => {
       if (bc) {
@@ -159,7 +160,7 @@ export const LiveProvider = ({ children }) => {
       }
       clearInterval(interval);
     };
-  }, [refreshAll]);
+  }, []);
 
   const raiseEmergencyRequest = async (reqData) => {
     const newReq = await apiRequests.create(reqData);
@@ -172,7 +173,7 @@ export const LiveProvider = ({ children }) => {
     const updatedObj = updated?.resource || updated;
 
     setDispatchedMap((prev) => {
-      const next = { ...prev, [resourceId]: true };
+      const next = { ...prev, [resourceId]: quantity };
       try {
         localStorage.setItem("reliefops_dispatched_res_ids", JSON.stringify(next));
       } catch (_) {}
@@ -234,6 +235,29 @@ export const LiveProvider = ({ children }) => {
     return created;
   };
 
+  const restockResource = async (resourceId, quantity) => {
+    const updated = await apiResources.restock(resourceId, quantity);
+    const updatedObj = updated?.resource || updated;
+
+    setResources((prev) =>
+      prev.map((r) => {
+        if (String(r.id) === String(resourceId)) {
+          const currentQty = r.quantityAvailable ?? r.quantity ?? 0;
+          const newQty = updatedObj.quantityAvailable ?? updatedObj.quantity ?? (currentQty + quantity);
+          return {
+            ...r,
+            ...updatedObj,
+            quantityAvailable: newQty,
+            quantity: newQty,
+            status: newQty > 20 ? "AVAILABLE" : newQty > 0 ? "LOW_STOCK" : "OUT_OF_STOCK"
+          };
+        }
+        return r;
+      })
+    );
+    return updatedObj;
+  };
+
   return (
     <LiveContext.Provider
       value={{
@@ -252,6 +276,7 @@ export const LiveProvider = ({ children }) => {
         refreshAll,
         raiseEmergencyRequest,
         dispatchResource,
+        restockResource,
         updateRequestStatus,
         syncExternalDisasters,
         createNewDisaster,

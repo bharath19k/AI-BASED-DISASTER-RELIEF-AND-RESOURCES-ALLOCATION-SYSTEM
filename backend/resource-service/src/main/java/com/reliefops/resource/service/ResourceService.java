@@ -17,6 +17,8 @@ public interface ResourceService {
 
     ResourceResponse dispatchResource(Long id, Integer quantity);
 
+    ResourceResponse restockResource(Long id, Integer quantity);
+
     void deleteResource(Long id);
 
 }

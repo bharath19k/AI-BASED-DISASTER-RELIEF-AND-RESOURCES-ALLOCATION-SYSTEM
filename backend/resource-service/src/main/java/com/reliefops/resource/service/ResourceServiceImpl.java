@@ -116,6 +116,31 @@ public class ResourceServiceImpl implements ResourceService {
     }
 
     @Override
+    public ResourceResponse restockResource(Long id, Integer quantity) {
+        Resource resource = repository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Resource not found"));
+
+        int qtyToAdd = (quantity != null && quantity > 0) ? quantity : 100;
+        int currentQty = resource.getQuantityAvailable() != null ? resource.getQuantityAvailable() : 0;
+        int newQty = currentQty + qtyToAdd;
+
+        resource.setQuantityAvailable(newQty);
+
+        if (newQty > 20) {
+            resource.setStatus(ResourceStatus.AVAILABLE);
+        } else if (newQty > 0) {
+            resource.setStatus(ResourceStatus.LOW_STOCK);
+        } else {
+            resource.setStatus(ResourceStatus.OUT_OF_STOCK);
+        }
+
+        Resource updated = repository.save(resource);
+
+        return mapToResponse(updated);
+    }
+
+    @Override
     public void deleteResource(Long id) {
 
         if (!repository.existsById(id)) {
