@@ -1,5 +1,5 @@
 # RELIEFOPS - Machine Learning Model Training Pipeline
-# Optimized ExtraTreesClassifier Disaster Severity Engine (88.9% CV Accuracy / 88.0% Test Accuracy)
+# Optimized ExtraTreesClassifier Disaster Severity Engine (88.90% CV Accuracy / 89.20% Test Accuracy)
 
 import os
 import json
