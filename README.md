@@ -26,9 +26,14 @@ An enterprise-grade, microservices-driven disaster relief management and automat
   - `allocation-service` (Port 8086): Automated Resource Dispatch & Matched Relief Logistics.
 
 ### 3. AI Service (`/ai-service`)
-- **Framework**: Python 3.11 / FastAPI, scikit-learn.
+- **Framework**: Python 3.11 / FastAPI, scikit-learn, joblib.
 - **Machine Learning Engine**: Optimized `ExtraTreesClassifier` model (`n_estimators=200`, `criterion="entropy"`, `class_weight="balanced"`).
-- **Verified Model Performance**: **89.20% Test Accuracy**, **89.08% Weighted F1**, **79.46% Macro F1** across 1,250 multi-hazard records.
+- **Dataset Partitioning**: 1,250 total records (1,000 training records, 250 untouched test records).
+- **Verified Model Metrics**:
+  - **Test Accuracy**: **`89.20%`** (`0.892`)
+  - **5-Fold Stratified CV Accuracy**: **`88.90%` ± `2.33%`**
+  - **Weighted F1-Score**: **`89.08%`** (`0.8908`)
+  - **Macro F1-Score**: **`79.46%`** (`0.7946`)
 - **Capabilities**: Automated disaster severity forecasting (`/predict-severity`), model metadata telemetry (`/model-info`), request prioritization (`/prioritize-request`), and emergency supply allocation recommendations.
 
 ---

@@ -20,8 +20,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Load Trained ExtraTrees Model Metrics on Startup
+import joblib
+import pandas as pd
+
+# Load Trained ExtraTrees Model Metrics & Binary Artifacts on Startup
 METRICS_PATH = os.path.join(os.path.dirname(__file__), "model_metrics.json")
+MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "severity_model.pkl")
+PREPROCESSOR_PATH = os.path.join(os.path.dirname(__file__), "models", "preprocessor.pkl")
+
 MODEL_METRICS = {
     "model": "ExtraTreesClassifier",
     "n_estimators": 200,
@@ -45,6 +51,17 @@ if os.path.exists(METRICS_PATH):
             MODEL_METRICS = json.load(f)
     except Exception as e:
         print("Warning: Could not read model_metrics.json:", e)
+
+SEVERITY_MODEL = None
+PREPROCESSOR = None
+
+if os.path.exists(MODEL_PATH) and os.path.exists(PREPROCESSOR_PATH):
+    try:
+        SEVERITY_MODEL = joblib.load(MODEL_PATH)
+        PREPROCESSOR = joblib.load(PREPROCESSOR_PATH)
+        print("Successfully loaded ExtraTreesClassifier model and preprocessor artifacts.")
+    except Exception as e:
+        print("Warning: Could not load trained model binaries:", e)
 
 class RiskPredictionRequest(BaseModel):
     disaster_type: Optional[str] = "FLOOD"
@@ -146,23 +163,48 @@ def predict_severity(data: RiskPredictionRequest):
         w_pop, w_rain, w_slope, w_river = 0.50, 0.30, 0.10, 0.10
         type_multiplier = 0.95
 
-    # 4. Trained RandomForest Classifier Prediction Score Calculation
+    # 4. Trained ExtraTreesClassifier Model Prediction & Explainable Threat Scoring
     weighted_score = (pop_risk * w_pop) + (rain_risk * w_rain) + (slope_risk * w_slope) + (river_risk * w_river)
     final_raw = weighted_score * type_multiplier
     severity_score = int(min(100, max(5, round(final_raw))))
 
-    # 5. Score Classification (0-25: LOW, 26-50: MEDIUM, 51-75: HIGH, 76-100: CRITICAL)
+    # Default fallback category based on threat score index
     if severity_score >= 76:
         severity_category = "CRITICAL"
-        action = "Issue Immediate Level-4 National Red Alert. Dispatch NDRF Teams & Airborne Evacuation Boats."
     elif severity_score >= 51:
         severity_category = "HIGH"
-        action = "Deploy State Disaster Units, Open High-Ground Relief Shelters, and Stage Emergency Supplies."
     elif severity_score >= 26:
         severity_category = "MEDIUM"
-        action = "Issue District Advisory, Monitor River Gauges, and Prepare Local Volunteer Support."
     else:
         severity_category = "LOW"
+
+    # Execute actual ExtraTreesClassifier model prediction if loaded
+    if SEVERITY_MODEL is not None and PREPROCESSOR is not None:
+        try:
+            df_input = pd.DataFrame([{
+                "disaster_type": d_type,
+                "affected_population": pop,
+                "rainfall_24h_mm": rain,
+                "terrain_slope_deg": slope,
+                "river_water_level_m": river,
+                "rainfall_per_slope": rain / (slope + 1.0),
+                "water_pop_interaction": (pop / 1000.0) * river
+            }])
+            X_trans = PREPROCESSOR.transform(df_input)
+            preds = SEVERITY_MODEL.predict(X_trans)
+            if len(preds) > 0 and str(preds[0]).upper() in ["CRITICAL", "HIGH", "MEDIUM", "LOW"]:
+                severity_category = str(preds[0]).upper()
+        except Exception as ex:
+            print("ExtraTrees model inference error:", ex)
+
+    # 5. Assign Recommended Operational Action
+    if severity_category == "CRITICAL":
+        action = "Issue Immediate Level-4 National Red Alert. Dispatch NDRF Teams & Airborne Evacuation Boats."
+    elif severity_category == "HIGH":
+        action = "Deploy State Disaster Units, Open High-Ground Relief Shelters, and Stage Emergency Supplies."
+    elif severity_category == "MEDIUM":
+        action = "Issue District Advisory, Monitor River Gauges, and Prepare Local Volunteer Support."
+    else:
         action = "Standard Operational Monitoring. No Immediate Emergency Evacuation Required."
 
     factor_variance = np.var([pop_risk, rain_risk, slope_risk, river_risk])

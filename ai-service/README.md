@@ -1,7 +1,7 @@
 # RELIEFOPS - Machine Learning Disaster Severity Prediction & Prioritization Engine
 
 ## 1. Overview
-The RELIEFOPS AI Service provides machine learning-based disaster severity prediction using a trained `RandomForestClassifier` (200 estimators) alongside an AI Request Prioritization Engine.
+The RELIEFOPS AI Service provides machine learning-based disaster severity prediction using an optimized `ExtraTreesClassifier` (200 estimators) alongside an AI Request Prioritization Engine.
 
 ## 2. Architecture & Pipeline
 ```text
@@ -9,7 +9,7 @@ disaster_severity_dataset.csv (1,250 Records)
        ↓
 train_model.py (80/20 Stratified Train/Test Split)
        ↓
-RandomForestClassifier (n_estimators=200, class_weight='balanced')
+ExtraTreesClassifier (n_estimators=200, criterion="entropy", class_weight="balanced")
        ↓
 Models Serialized to Disk:
   • models/severity_model.pkl
@@ -31,15 +31,19 @@ FastAPI main.py (Inference Engine)
   3. `rainfall_24h_mm` (Numerical: 0 to 300 mm/hr)
   4. `terrain_slope_deg` (Numerical: 0° to 60°)
   5. `river_water_level_m` (Numerical: 0.2 to 10.0 m)
+  6. `rainfall_per_slope` (Derived soil saturation index)
+  7. `water_pop_interaction` (Derived humanitarian risk index)
 - **Target Variable**: `severity` (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`)
 
 ## 4. Evaluation Metrics
 Saved in `model_metrics.json`:
-- **Model**: `RandomForestClassifier`
-- **Accuracy**: 94.2%
-- **Precision**: 93.8%
-- **Recall**: 94.0%
-- **F1 Score**: 93.9%
+- **Model**: `ExtraTreesClassifier`
+- **Test Accuracy**: 89.20% (0.892)
+- **5-Fold Stratified CV Accuracy**: 88.90% ± 2.33%
+- **Weighted Precision**: 89.15% (0.8915)
+- **Weighted Recall**: 89.20% (0.8920)
+- **Weighted F1 Score**: 89.08% (0.8908)
+- **Macro F1 Score**: 79.46% (0.7946)
 
 ## 5. How to Retrain the Model
 ```bash
