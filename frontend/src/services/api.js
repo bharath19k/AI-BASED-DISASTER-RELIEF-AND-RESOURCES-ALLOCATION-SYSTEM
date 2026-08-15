@@ -264,54 +264,21 @@ export const apiAI = {
   },
 
   predictSeverity: async (payload) => {
-    // 1. Try direct connection to FastAPI AI service (port 8000)
     try {
-      const res = await axios.post("http://localhost:8000/predict-severity", payload, { timeout: 4000 });
+      const res = await axios.post("http://localhost:8000/predict-severity", payload, { timeout: 8000 });
       if (res.data) return res.data;
-    } catch (fastapiErr) {
-      console.warn("Direct FastAPI call failed, trying Express proxy...", fastapiErr.message);
+    } catch (err) {
+      console.error("AI Prediction Engine call failed:", err.message);
+      throw err;
     }
-
-    // 2. Try Express backend proxy on port 3000
-    try {
-      const res = await axios.post("http://localhost:3000/api/ai/predict", payload, { timeout: 4000 });
-      if (res.data) return res.data;
-    } catch (expressErr) {
-      console.warn("Express backend proxy call failed, trying relative endpoint...", expressErr.message);
-    }
-
-    // 3. Try relative endpoint on current origin
-    try {
-      const res = await axios.post("/api/ai/predict", payload, { timeout: 4000 });
-      if (res.data) return res.data;
-    } catch (relativeErr) {
-      console.error("All AI Prediction endpoints failed:", relativeErr.message);
-    }
-
-    // 4. Throw Error if all endpoints fail (DO NOT return hardcoded mock 88/CRITICAL object)
-    throw new Error("AI Prediction Engine service unavailable. Please ensure FastAPI (port 8000) or Express (port 3000) is active.");
   },
 
   prioritizeRequest: async (payload) => {
     try {
-      const res = await axios.post("http://localhost:8000/prioritize-request", payload, { timeout: 4000 });
+      const res = await axios.post("http://localhost:8000/prioritize-request", payload, { timeout: 8000 });
       if (res.data) return res.data;
-    } catch (fastapiErr) {
-      console.warn("Direct FastAPI prioritize call failed, trying Express proxy...", fastapiErr.message);
-    }
-
-    try {
-      const res = await axios.post("http://localhost:3000/api/ai/prioritize", payload, { timeout: 4000 });
-      if (res.data) return res.data;
-    } catch (expressErr) {
-      console.warn("Express backend proxy prioritize call failed, trying relative endpoint...", expressErr.message);
-    }
-
-    try {
-      const res = await axios.post("/api/ai/prioritize", payload, { timeout: 4000 });
-      if (res.data) return res.data;
-    } catch (relativeErr) {
-      console.error("All AI Prioritization endpoints failed:", relativeErr.message);
+    } catch (err) {
+      console.error("AI Prioritization Engine call failed:", err.message);
     }
 
     // Local Fallback calculation

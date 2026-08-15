@@ -26,8 +26,10 @@ An enterprise-grade, microservices-driven disaster relief management and automat
   - `allocation-service` (Port 8086): Automated Resource Dispatch & Matched Relief Logistics.
 
 ### 3. AI Service (`/ai-service`)
-- **Framework**: Python 3.11 / FastAPI, Google Gemini AI SDK.
-- **Capabilities**: Incident hazard evaluation, automated severity forecasting, and supply allocation recommendation.
+- **Framework**: Python 3.11 / FastAPI, scikit-learn.
+- **Machine Learning Engine**: Optimized `ExtraTreesClassifier` model (`n_estimators=200`, `criterion="entropy"`, `class_weight="balanced"`).
+- **Verified Model Performance**: **89.20% Test Accuracy**, **89.08% Weighted F1**, **79.46% Macro F1** across 1,250 multi-hazard records.
+- **Capabilities**: Automated disaster severity forecasting (`/predict-severity`), model metadata telemetry (`/model-info`), request prioritization (`/prioritize-request`), and emergency supply allocation recommendations.
 
 ---
 

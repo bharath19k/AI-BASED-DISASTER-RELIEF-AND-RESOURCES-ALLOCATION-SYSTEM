@@ -458,7 +458,7 @@ export const AIPredictionPage = () => {
                         • Confidence: {prediction.confidence_percentage || 94.2}%
                         <span className="inline-flex items-center gap-1 text-[9px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold ml-1 border border-emerald-500/30">
                           <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                          ML Model: RandomForestClassifier (n=200)
+                          ML Model: {prediction?.model_info?.model || 'ExtraTreesClassifier'} (n={prediction?.model_info?.n_estimators || 200})
                         </span>
                       </span>
                     </div>

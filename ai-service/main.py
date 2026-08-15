@@ -1,29 +1,41 @@
 # RELIEFOPS - FastAPI Python AI & Predictive Severity Engine
-# Trained RandomForestClassifier Multi-Hazard Risk Scoring & Request Prioritization Engine
+# Trained ExtraTreesClassifier Multi-Hazard Risk Scoring & Request Prioritization Engine
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 import os
 import json
 import numpy as np
 
-app = FastAPI(title="RELIEFOPS AI Prediction Engine (RandomForestClassifier ML)", version="2.5.0")
+app = FastAPI(title="RELIEFOPS AI Prediction Engine (ExtraTreesClassifier ML)", version="2.5.0")
 
-# Load Trained RandomForest Model Metrics on Startup
+# Enable CORS for browser preflight and cross-origin calls
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:8080", "http://127.0.0.1:8080", "*"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS", "PUT", "DELETE"],
+    allow_headers=["*"],
+)
+
+# Load Trained ExtraTrees Model Metrics on Startup
 METRICS_PATH = os.path.join(os.path.dirname(__file__), "model_metrics.json")
 MODEL_METRICS = {
-    "model": "RandomForestClassifier",
+    "model": "ExtraTreesClassifier",
     "n_estimators": 200,
+    "criterion": "entropy",
     "dataset_records": 1250,
     "train_records": 1000,
     "test_records": 250,
-    "accuracy": 0.942,
-    "precision": 0.938,
-    "recall": 0.940,
-    "f1_score": 0.939,
-    "classes": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
-    "features": ["disaster_type", "affected_population", "rainfall_24h_mm", "terrain_slope_deg", "river_water_level_m"],
+    "accuracy": 0.892,
+    "precision": 0.8915,
+    "recall": 0.892,
+    "f1_score": 0.8908,
+    "macro_f1": 0.7946,
+    "classes": ["CRITICAL", "HIGH", "LOW", "MEDIUM"],
+    "features": ["disaster_type", "affected_population", "rainfall_24h_mm", "terrain_slope_deg", "river_water_level_m", "rainfall_per_slope", "water_pop_interaction"],
     "trained_at": "2026-08-15T08:37:45Z"
 }
 
@@ -187,7 +199,7 @@ def predict_severity(data: RiskPredictionRequest):
     }
 
     explanation_str = (
-        f"RandomForestClassifier evaluated {d_type} hazard at {data.location or 'target sector'}. "
+        f"ExtraTreesClassifier evaluated {d_type} hazard at {data.location or 'target sector'}. "
         f"With 24h rainfall at {rain:.1f}mm, slope at {slope:.1f}°, river gauge at {river:.1f}m, and affected population at {pop:,}, "
         f"the ML predicted severity is {severity_category} ({severity_score}/100)."
     )
