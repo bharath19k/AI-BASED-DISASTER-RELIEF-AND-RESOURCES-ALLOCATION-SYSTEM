@@ -10,7 +10,7 @@ export const INITIAL_USERS = [
     phone: "+91 98765 43210",
     role: "CITIZEN",
     status: "ACTIVE",
-    createdAt: "2026-06-10T10:00:00Z"
+    createdAt: "2026-08-15T08:37:45Z"
   },
   {
     id: 1002,
@@ -21,7 +21,7 @@ export const INITIAL_USERS = [
     phone: "+91 98765 43211",
     role: "FIELD_OFFICER",
     status: "ACTIVE",
-    createdAt: "2026-06-10T10:00:00Z"
+    createdAt: "2026-08-15T08:37:45Z"
   },
   {
     id: 1003,
@@ -32,7 +32,7 @@ export const INITIAL_USERS = [
     phone: "+91 98765 43212",
     role: "COORDINATOR",
     status: "ACTIVE",
-    createdAt: "2026-06-10T10:00:00Z"
+    createdAt: "2026-08-15T08:37:45Z"
   },
   {
     id: 1004,
@@ -43,7 +43,7 @@ export const INITIAL_USERS = [
     phone: "+91 98765 43213",
     role: "ADMIN",
     status: "ACTIVE",
-    createdAt: "2026-06-10T10:00:00Z"
+    createdAt: "2026-08-15T08:37:45Z"
   },
   {
     id: 1005,
@@ -54,7 +54,7 @@ export const INITIAL_USERS = [
     phone: "+91 98765 43214",
     role: "VOLUNTEER",
     status: "ACTIVE",
-    createdAt: "2026-06-10T10:00:00Z"
+    createdAt: "2026-08-15T08:37:45Z"
   },
   {
     id: 1006,
@@ -66,7 +66,7 @@ export const INITIAL_USERS = [
     role: "NGO",
     orgName: "Seva India Foundation",
     status: "ACTIVE",
-    createdAt: "2026-06-10T10:00:00Z"
+    createdAt: "2026-08-15T08:37:45Z"
   }
 ];
 

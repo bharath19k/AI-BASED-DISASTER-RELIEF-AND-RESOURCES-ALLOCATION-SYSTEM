@@ -32,6 +32,7 @@ public class SecurityConfig {
             .sessionManagement(session ->
                     session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                    .requestMatchers(AntPathRequestMatcher.antMatcher(HttpMethod.OPTIONS, "/**")).permitAll()
                     .requestMatchers(AntPathRequestMatcher.antMatcher("/error")).permitAll()
                     .requestMatchers(AntPathRequestMatcher.antMatcher("/swagger-ui/**")).permitAll()
                     .requestMatchers(AntPathRequestMatcher.antMatcher("/swagger-ui.html")).permitAll()
@@ -49,6 +50,9 @@ public class SecurityConfig {
                     .requestMatchers(AntPathRequestMatcher.antMatcher(HttpMethod.GET, "/api/requests/**")).authenticated()
                     .requestMatchers(AntPathRequestMatcher.antMatcher(HttpMethod.POST, "/api/requests/**")).authenticated()
                     .requestMatchers(AntPathRequestMatcher.antMatcher(HttpMethod.PATCH, "/api/requests/**")).hasAnyRole("ADMIN", "FIELD_OFFICER", "VOLUNTEER")
+
+                    // System Stats API
+                    .requestMatchers(AntPathRequestMatcher.antMatcher(HttpMethod.GET, "/api/stats/**")).authenticated()
 
                     .anyRequest().authenticated())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

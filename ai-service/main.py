@@ -24,7 +24,7 @@ MODEL_METRICS = {
     "f1_score": 0.939,
     "classes": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
     "features": ["disaster_type", "affected_population", "rainfall_24h_mm", "terrain_slope_deg", "river_water_level_m"],
-    "trained_at": "2026-08-12T14:40:00Z"
+    "trained_at": "2026-08-15T08:37:45Z"
 }
 
 if os.path.exists(METRICS_PATH):

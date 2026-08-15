@@ -75,7 +75,7 @@ def train_severity_model():
         "f1_score": round(f1, 4),
         "classes": [str(c) for c in clf.classes_],
         "confusion_matrix": cm,
-        "trained_at": "2026-08-12T14:40:00Z"
+        "trained_at": "2026-08-15T08:37:45Z"
     }
     
     model_path = os.path.join(models_dir, "severity_model.pkl")
