@@ -310,14 +310,15 @@ export const apiAI = {
         role: h.sender === 'user' || h.role === 'user' ? 'user' : 'assistant',
         content: h.text || h.content || ''
       }));
-      const res = await apiClient.post("/api/ai/chat", { 
+      const res = await axios.post("http://localhost:8000/chat", { 
         message: prompt, 
         conversationHistory: formattedHistory,
         role: role,
         userId: userId
-      });
+      }, { timeout: 12000 });
       return res.data;
     } catch (err) {
+      console.warn("FastAPI chat endpoint call failed:", err?.message);
       return { response: "ReliefOps Assistant: Unable to connect to emergency server. If you need urgent rescue, dial 112 or NDRF 1078 immediately or post an SOS at /requests." };
     }
   },

@@ -44,3 +44,5 @@ Thumbs.db
 *.suo
 *.user
 *.userossc
+~$*
+ai-service/backup/

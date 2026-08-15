@@ -27,14 +27,22 @@ An enterprise-grade, microservices-driven disaster relief management and automat
 
 ### 3. AI Service (`/ai-service`)
 - **Framework**: Python 3.11 / FastAPI, scikit-learn, joblib.
-- **Machine Learning Engine**: Optimized `ExtraTreesClassifier` model (`n_estimators=200`, `criterion="entropy"`, `class_weight="balanced"`).
-- **Dataset Partitioning**: 1,250 total records (1,000 training records, 250 untouched test records).
-- **Verified Model Metrics**:
-  - **Test Accuracy**: **`89.20%`** (`0.892`)
-  - **5-Fold Stratified CV Accuracy**: **`88.90%` ± `2.33%`**
-  - **Weighted F1-Score**: **`89.08%`** (`0.8908`)
-  - **Macro F1-Score**: **`79.46%`** (`0.7946`)
-- **Capabilities**: Automated disaster severity forecasting (`/predict-severity`), model metadata telemetry (`/model-info`), request prioritization (`/prioritize-request`), and emergency supply allocation recommendations.
+- **Dual AI Architecture**:
+  1. **Authoritative ML Model (`ExtraTreesClassifier`)**:
+     - `n_estimators=200`, `criterion="entropy"`, `class_weight="balanced"`.
+     - **Test Accuracy**: **`89.20%`** (`0.892`) across 1,250 records (1,000 train / 250 test).
+     - **5-Fold Stratified CV Accuracy**: **`88.90%` ± `2.33%`**.
+     - **Weighted F1**: **`89.08%`**, **Macro F1**: **`79.46%`**.
+     - **Endpoints**: `/predict-severity`, `/model-info`, `/prioritize-request`.
+  2. **Conversational Assistant (`Featherless.ai LLM`)**:
+     - OpenAI-compatible LLM inference via `https://api.featherless.ai/v1`.
+     - Context-aware emergency safety guidance, severity explanations, and shelter/resource navigation (`POST /chat`).
+     - Safe local fallback when API key is unconfigured or service is offline.
+- **Environment Configuration (`ai-service/.env`)**:
+  ```bash
+  FEATHERLESS_API_KEY=your_featherless_api_key_here
+  FEATHERLESS_MODEL=Qwen/Qwen2.5-7B-Instruct
+  ```
 
 ---
 
