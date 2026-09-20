@@ -493,9 +493,9 @@ export const ChatbotWidget = () => {
       }));
 
       const res = await apiAI.chatbot(trimmedPrompt, historyPayload, role, user?.id || user?.email);
-      let replyText = res.response || res.reply;
+      let replyText = res?.response || res?.reply || res?.data?.response || res?.data?.reply;
 
-      if (!replyText || replyText.includes("Emergency grid telemetric channels are operational")) {
+      if (!replyText) {
         replyText = "🤖 ReliefOps Assistant: I am online to assist with disaster response. If you need immediate emergency help, please post an SOS at /requests or call NDRF 1078.";
       }
 

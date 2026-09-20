@@ -276,15 +276,21 @@ def prioritize_request(data: RequestPrioritizationPayload):
         priorityLevel=priority_level,
         distance_factor_score=dist_factor_score,
         explainable_reason=reason
-    )# Load environment variables from .env file if available
-try:
-    from dotenv import load_dotenv
-    load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
-except ImportError:
-    pass
+    )
 
 import urllib.request
 import urllib.error
+
+# Load environment variables from .env file if available
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(os.path.dirname(__file__), ".env"), override=True)
+    g_key = os.getenv("GEMINI_API_KEY", "")
+    is_cfg = bool(g_key and g_key.strip() not in ["", "your_gemini_api_key_here", "MY_GEMINI_API_KEY", "GEMINI_API_KEY"])
+    g_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    print(f"Gemini AI Configured: {is_cfg} | Model: {g_model}")
+except Exception as e:
+    print(f"Dotenv loading note: {e}")
 
 # ReliefOps System Prompt for Featherless LLM Assistant
 RELIEFOPS_SYSTEM_PROMPT = """You are the ReliefOps Emergency Response Assistant.
@@ -315,7 +321,38 @@ Keep answers concise, practical and understandable."""
 
 def get_deterministic_chat_response(data: ChatRequest) -> str:
     msg_lower = data.message.lower()
-    if "shelter" in msg_lower or "camp" in msg_lower or "bed" in msg_lower:
+    
+    if "landslide" in msg_lower or ("slope" in msg_lower and "risk" in msg_lower) or "priorit" in msg_lower:
+        return (
+            "⛰️ **Landslide High-Risk Emergency Triage Priorities:**\n\n"
+            "1. **Evacuation & Perimeter Cordon:** Immediately evacuate households along slope runoff channels and establish a 500-meter safety zone around unstable terrain.\n"
+            "2. **Search & Heavy Rescue Triage:** Deploy K9 search cadres, thermal imaging drones, and heavy excavation equipment for trapped occupants.\n"
+            "3. **Relief Logistics Staging:** Stage Emergency Medical Trauma Kits, clean drinking water, and high-energy food rations at nearby high-ground shelters (`/shelters`).\n"
+            "4. **Telemetry Monitoring:** Continuously monitor 24h rainfall accumulation (mm/hr) and river gauge levels to anticipate secondary landslides."
+        )
+    elif "flood" in msg_lower or "water level" in msg_lower or "inundat" in msg_lower:
+        return (
+            "🌊 **Flood Surge Operational Priorities:**\n\n"
+            "1. **Airborne & Boat Evacuation:** Dispatch evacuation boats and rescue rafts to stranded low-lying sectors.\n"
+            "2. **Shelter Allocation:** Transport evacuees to high-ground relief camps with verified capacity (`/shelters`).\n"
+            "3. **Water & Sanitation:** Distribute clean drinking water rations and water purification tablets to prevent waterborne disease.\n"
+            "4. **Power Line Clearance:** De-energize submerged transformers and electrical grids."
+        )
+    elif "cyclone" in msg_lower or "storm" in msg_lower or "wind" in msg_lower:
+        return (
+            "🌀 **Cyclone Response Protocols:**\n\n"
+            "1. **Coastal Evacuation:** Move coastal populations to reinforced cyclone shelters (`/shelters`).\n"
+            "2. **Debris Clearance:** Deploy volunteer cadres (`/volunteers`) to clear downed trees and open primary supply corridors.\n"
+            "3. **Emergency Medical Care:** Stage trauma treatment kits and mobile medical teams at NEOC staging depots."
+        )
+    elif "earthquake" in msg_lower or "quake" in msg_lower or "tremor" in msg_lower:
+        return (
+            "🏚️ **Earthquake Triage Priorities:**\n\n"
+            "1. **Structural Triage:** Inspect collapsed structures and tag buildings for search-and-rescue teams.\n"
+            "2. **Field Hospitals:** Establish mobile medical trauma centers outside danger zones.\n"
+            "3. **Utility Isolation:** Shut down compromised gas and electrical lines to prevent secondary fires."
+        )
+    elif "shelter" in msg_lower or "camp" in msg_lower or "bed" in msg_lower:
         return (
             "🏥 **Relief Shelters & Emergency Camps:**\n\n"
             "ReliefOps maintains live telemetry on active relief camps.\n"
@@ -326,20 +363,20 @@ def get_deterministic_chat_response(data: ChatRequest) -> str:
         return (
             "📦 **Relief Supplies & Inventory Status:**\n\n"
             "Real-time stock monitoring is active across national logistics depots.\n"
-            "- Food Packs, Water Rations, and Trauma Kits are tracked.\n"
+            "- Food Rations, Drinking Water, and Trauma Kits are tracked.\n"
             "- Check live stock levels and request dispatches at `/resources`."
         )
     elif "safe" in msg_lower or "stay safe" in msg_lower or "kit" in msg_lower or "evacuate" in msg_lower:
         return (
-            "🌀 **Cyclone & Flood Safety Protocol:**\n\n"
-            "- **Indoors:** Remain in a central windowless room.\n"
-            "- **Utilities:** Turn off main power and gas lines.\n"
-            "- **Emergency Kit:** Keep drinking water, flashlight, and IDs ready."
+            "🌀 **Emergency Preparedness Safety Protocol:**\n\n"
+            "- **Indoors:** Remain in a central windowless room on upper levels.\n"
+            "- **Utilities:** Turn off main electrical breakers and gas valves.\n"
+            "- **Emergency Kit:** Keep drinking water, flashlight, first-aid kit, and IDs ready."
         )
     elif "mission" in msg_lower or "volunteer" in msg_lower:
         return (
             f"🤝 **Volunteer Field Missions ({data.role}):**\n\n"
-            f"Registered volunteers can view assigned tasks, accept pending dispatches, and log completed missions at `/volunteer/dashboard`."
+            "Registered volunteers can view assigned tasks, accept pending dispatches, and log completed missions at `/volunteer/dashboard`."
         )
     elif "sos" in msg_lower or "help" in msg_lower or "emergency" in msg_lower:
         return (
@@ -358,56 +395,90 @@ def get_deterministic_chat_response(data: ChatRequest) -> str:
 
 @app.post("/chat", response_model=ChatResponse)
 def chat_endpoint(data: ChatRequest):
-    api_key = os.getenv("FEATHERLESS_API_KEY")
+    api_key = os.getenv("GEMINI_API_KEY")
     
-    # If FEATHERLESS_API_KEY is not set or placeholder, return clean deterministic fallback response
-    if not api_key or api_key.strip() in ["", "your_featherless_api_key_here", "FEATHERLESS_API_KEY"]:
+    # If GEMINI_API_KEY is not set or placeholder, return clean deterministic fallback response
+    if not api_key or api_key.strip() in ["", "your_gemini_api_key_here", "MY_GEMINI_API_KEY", "GEMINI_API_KEY"]:
         reply = get_deterministic_chat_response(data)
         return ChatResponse(response=reply, reply=reply)
 
     try:
-        model_name = os.getenv("FEATHERLESS_MODEL", "Qwen/Qwen2.5-7B-Instruct")
-        url = "https://api.featherless.ai/v1/chat/completions"
+        candidate_models = [
+            os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+            "gemini-3.5-flash-lite",
+            "gemini-flash-lite-latest",
+            "gemini-3.5-flash",
+            "gemini-flash-latest"
+        ]
+        candidate_models = list(dict.fromkeys(candidate_models))
 
-        messages = [{"role": "system", "content": RELIEFOPS_SYSTEM_PROMPT}]
-
-        if data.context:
-            context_str = json.dumps(data.context)
-            messages.append({"role": "system", "content": f"Application Context: {context_str}"})
-
+        # Format multi-turn conversation history for Google Gemini API
+        contents = []
         if data.conversationHistory:
             for hist in data.conversationHistory:
-                role = "assistant" if hist.role.lower() in ["assistant", "bot", "ai"] else "user"
-                messages.append({"role": role, "content": hist.content})
+                role = "model" if hist.role.lower() in ["assistant", "bot", "ai", "model"] else "user"
+                if hist.content and hist.content.strip():
+                    contents.append({
+                        "role": role,
+                        "parts": [{"text": hist.content.strip()}]
+                    })
 
-        messages.append({"role": "user", "content": data.message})
+        user_text = data.message.strip()
+        if data.context:
+            context_str = json.dumps(data.context)
+            user_text = f"[Application Context: {context_str}]\n\n{user_text}"
+
+        contents.append({
+            "role": "user",
+            "parts": [{"text": user_text}]
+        })
 
         payload = {
-            "model": model_name,
-            "messages": messages,
-            "temperature": 0.7,
-            "max_tokens": 512
+            "system_instruction": {
+                "parts": [{"text": RELIEFOPS_SYSTEM_PROMPT}]
+            },
+            "contents": contents,
+            "generationConfig": {
+                "temperature": 0.7,
+                "maxOutputTokens": 512
+            }
         }
 
+        # Pass API key via header to keep it out of URLs and proxy logs
         headers = {
             "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key.strip()}"
+            "x-goog-api-key": api_key.strip()
         }
 
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers=headers,
-            method="POST"
-        )
+        for model_name in candidate_models:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                req = urllib.request.Request(
+                    url,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers=headers,
+                    method="POST"
+                )
 
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            res_data = json.loads(resp.read().decode("utf-8"))
-            answer = res_data["choices"][0]["message"]["content"]
-            return ChatResponse(response=answer, reply=answer)
+                with urllib.request.urlopen(req, timeout=25) as resp:
+                    res_data = json.loads(resp.read().decode("utf-8"))
+                    candidates = res_data.get("candidates", [])
+                    if candidates and "content" in candidates[0] and "parts" in candidates[0]["content"]:
+                        parts = candidates[0]["content"]["parts"]
+                        answer = "".join([p.get("text", "") for p in parts if "text" in p]).strip()
+                        if answer:
+                            return ChatResponse(response=answer, reply=answer)
+            except urllib.error.HTTPError as he:
+                if he.code in [503, 404, 429]:
+                    continue
+                raise
+
+        # If candidates are empty or contain no text, fallback gracefully
+        reply = get_deterministic_chat_response(data)
+        return ChatResponse(response=reply, reply=reply)
 
     except Exception as ex:
-        print("Featherless.ai API call error (falling back to local assistant):", str(ex))
+        print("Gemini API call note (falling back to deterministic response):", type(ex).__name__)
         reply = get_deterministic_chat_response(data)
         return ChatResponse(response=reply, reply=reply)
 

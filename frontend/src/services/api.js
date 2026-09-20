@@ -305,22 +305,38 @@ export const apiAI = {
   },
 
   chatbot: async (prompt, history = [], role = "CITIZEN", userId = null) => {
+    const formattedHistory = Array.isArray(history) ? history.map(h => ({
+      role: (h.sender === 'user' || h.role === 'user') ? 'user' : 'assistant',
+      content: h.text || h.content || ''
+    })) : [];
+
+    const payload = {
+      message: prompt, 
+      conversationHistory: formattedHistory,
+      role: role,
+      userId: userId
+    };
+
+    // Primary endpoint call: http://localhost:8000/chat
     try {
-      const formattedHistory = history.map(h => ({
-        role: h.sender === 'user' || h.role === 'user' ? 'user' : 'assistant',
-        content: h.text || h.content || ''
-      }));
-      const res = await axios.post("http://localhost:8000/chat", { 
-        message: prompt, 
-        conversationHistory: formattedHistory,
-        role: role,
-        userId: userId
-      }, { timeout: 12000 });
-      return res.data;
-    } catch (err) {
-      console.warn("FastAPI chat endpoint call failed:", err?.message);
-      return { response: "ReliefOps Assistant: Unable to connect to emergency server. If you need urgent rescue, dial 112 or NDRF 1078 immediately or post an SOS at /requests." };
+      const res = await axios.post("http://localhost:8000/chat", payload, { timeout: 10000 });
+      if (res && res.data) return res.data;
+    } catch (err1) {
+      console.warn("Primary localhost:8000/chat attempt note:", err1?.message);
     }
+
+    // Secondary fallback call: http://127.0.0.1:8000/chat (handles Windows IPv6 ::1 resolution edge cases)
+    try {
+      const res = await axios.post("http://127.0.0.1:8000/chat", payload, { timeout: 10000 });
+      if (res && res.data) return res.data;
+    } catch (err2) {
+      console.warn("Secondary 127.0.0.1:8000/chat attempt note:", err2?.message);
+    }
+
+    // Default safe emergency response if port 8000 service is completely unreachable
+    return {
+      response: "ReliefOps Assistant: Operational emergency guidance is active. If you need urgent rescue, dial 112 or NDRF 1078 immediately or post an SOS at /requests."
+    };
   },
 
   multiResourceAllocate: async () => {
